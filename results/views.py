@@ -1,6 +1,3 @@
-import random
-import string
-
 import pandas as pd
 import weasyprint
 from django.contrib import messages
@@ -8,6 +5,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db import transaction
 from django.template.loader import render_to_string
 
 from .forms import CheckResultForm, UploadResultsForm
@@ -32,27 +30,28 @@ def upload_results(request):
                     raise ValueError('Missing required Excel columns')
                 regulation = form.cleaned_data['regulation']
                 branch = form.cleaned_data['branch']
-                for _, row in df.iterrows():
-                    semester, _ = Semester.objects.get_or_create(
-                        name=str(row['Semester']).strip(), regulation=regulation
-                    )
-                    student, _ = Student.objects.get_or_create(
-                        roll_number=str(row['Htno']).strip(),
-                        defaults={'branch': branch},
-                    )
-                    subject, _ = Subject.objects.get_or_create(
-                        code=str(row['Subcode']).strip(),
-                        name=str(row['Subname']).strip(),
-                        semester=semester,
-                    )
-                    Result.objects.update_or_create(
-                        student=student, subject=subject, semester=semester,
-                        defaults={
-                            'grade': str(row['Grade']).strip(),
-                            'credits': float(row['Credits']),
-                            'internal_marks': float(row['Internalmarks']),
-                        },
-                    )
+                with transaction.atomic():
+                    for _, row in df.iterrows():
+                        semester, _ = Semester.objects.get_or_create(
+                            name=str(row['Semester']).strip(), regulation=regulation
+                        )
+                        student, _ = Student.objects.get_or_create(
+                            roll_number=str(row['Htno']).strip(),
+                            defaults={'branch': branch},
+                        )
+                        subject, _ = Subject.objects.get_or_create(
+                            code=str(row['Subcode']).strip(),
+                            name=str(row['Subname']).strip(),
+                            semester=semester,
+                        )
+                        Result.objects.update_or_create(
+                            student=student, subject=subject, semester=semester,
+                            defaults={
+                                'grade': str(row['Grade']).strip(),
+                                'credits': float(row['Credits']),
+                                'internal_marks': int(float(row['Internalmarks'])),
+                            },
+                        )
                 messages.success(request, 'All results uploaded successfully.')
             except Exception:
                 messages.error(request, 'Upload failed. Check the Excel format and try again.')
@@ -141,9 +140,3 @@ def admin_dashboard(request):
 def admin_logout(request):
     logout(request)
     return redirect('admin_login')
-
-
-def refresh_captcha(request):
-    new_captcha = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
-    request.session['captcha'] = new_captcha
-    return JsonResponse({'captcha': new_captcha})
