@@ -69,6 +69,7 @@ def check_result(request, semester_id):
     results = Result.objects.none()
     total_credits = 0
     if request.method == 'POST':
+        request.session.pop(f'result_access_{semester.id}', None)
         form = CheckResultForm(request.POST)
         if form.is_valid():
             roll_number = form.cleaned_data['roll_number'].strip()
