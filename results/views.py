@@ -2,9 +2,9 @@ import pandas as pd
 import weasyprint
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseForbidden
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 
@@ -17,7 +17,11 @@ def index(request):
     return render(request, 'index.html', {'semesters': semesters})
 
 
-@login_required
+def staff_member_required(view_func):
+    return user_passes_test(lambda user: user.is_active and user.is_staff)(view_func)
+
+
+@staff_member_required
 def upload_results(request):
     if request.method == 'POST':
         form = UploadResultsForm(request.POST, request.FILES)
@@ -124,14 +128,14 @@ def admin_login(request):
             request, username=request.POST.get('username', ''),
             password=request.POST.get('password', ''),
         )
-        if user is not None:
+        if user is not None and user.is_active and user.is_staff:
             login(request, user)
             return redirect('admin_dashboard')
         messages.error(request, 'Invalid username or password.')
     return render(request, 'admin_login.html')
 
 
-@login_required
+@staff_member_required
 def admin_dashboard(request):
     return render(request, 'admin_dashboard.html')
 
