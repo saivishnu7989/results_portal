@@ -66,7 +66,7 @@ A Django-based web application for managing and viewing B.Tech semester results.
 
 Configure the environment variables in the hosting provider before deployment. Run migrations against the intended database and verify that existing student records have been backed up and migrated before switching from SQLite to PostgreSQL.
 
-**Important:** the SQLite database currently tracked in the repository is intentionally not deleted by this change. Back it up and verify whether it contains production/student data before removing it from Git history or changing the live database.
+**Database note:** the local SQLite database is excluded from version control. A fresh local database is created by running migrations. If you need historical student records, restore them from a verified backup; do not assume they are included in this repository.
 
 ## Security
 
