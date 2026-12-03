@@ -6,3 +6,4 @@ django-simple-captcha
 weasyprint
 pandas
 openpyxl
+dj-database-url>=2.2,<3.0
