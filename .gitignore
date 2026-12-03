@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 .Python
+.pytest_cache/
+.coverage
+htmlcov/
 .venv/
 venv/
 env/
